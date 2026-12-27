@@ -23,12 +23,15 @@ if ($EventName -eq 'push') {
     $Base = 'main'
 }
 
-$mode = 'Hotfix'
+$mode = 'Preview'
 if ($Base -eq 'dev') {
     $mode = 'Dev'
 }
-elseif ($Source -eq 'dev' -and $SourceRepository -eq $Repository) {
-    $mode = 'Release'
+elseif ($Base -eq 'main') {
+    $mode = 'Hotfix'
+    if ($Source -eq 'dev' -and $SourceRepository -eq $Repository) {
+        $mode = 'Release'
+    }
 }
 
 $version = & "$PSScriptRoot/Get-Version.ps1" -Mode $mode -PullRequest $PullRequest
