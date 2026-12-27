@@ -107,7 +107,7 @@ The active suite covers URL detection and duplicate subscriber rejection. There 
 
 `.github/workflows/ci.yml` builds and tests Release on pull requests targeting any branch and on pushes to `main`. Unit tests run independently of version resolution. Every PR and push to `main` resolves SemVer and compiles the installer after version resolution and tests pass. For PRs targeting a feature branch, CI uses a preview version such as `0.0.0-pr.29.g123456789abc` and Windows file version `0.0.0.0`. Before merging a stack into `dev`, check that Unit tests, Resolve SemVer and Build installer passed on each PR. Only pushes to `main` upload it. `.github/workflows/cleanup-installers.yml` retains the five newest unexpired `OlliBot-win-x64` artifacts after successful uploads or manual dispatch.
 
-Pushes to `dev` run `.github/workflows/dev-version.yml` to calculate the development version with read-only access. The workflow builds and tests the push unless an open `dev` → `main` PR has the same head commit. In that case the release PR runs the build and tests once on the proposed merge. Only a successful `dev.0` build starts the separate checkpoint job with write access.
+Pushes to `dev` run `.github/workflows/dev-version.yml` to calculate the development version with read-only access. The workflow builds and tests the push unless an open `dev` → `main` PR has the same head commit. In that case the release PR runs the build and tests once on the proposed merge. After a successful development job, the separate write-enabled job publishes any missing `dev.0` checkpoint on the first commit of the cycle, even when the push contains multiple commits.
 
 ### Semantic versioning
 
