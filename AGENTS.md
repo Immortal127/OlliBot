@@ -105,7 +105,15 @@ The active suite covers URL detection and duplicate subscriber rejection. There 
 
 ## CI and Windows deployment
 
-`.github/workflows/ci.yml` builds and tests Release on pull requests targeting any branch and on pushes to `main`. Both events compile the installer after tests pass. Only pushes to `main` upload it. `.github/workflows/cleanup-installers.yml` retains the five newest unexpired `OlliBot-win-x64` artifacts after successful uploads or manual dispatch.
+`.github/workflows/ci.yml` builds and tests Release on pull requests targeting any branch and on pushes to `main` or `dev`. PRs and pushes to `main` compile the installer after tests pass. Only pushes to `main` upload it. `.github/workflows/cleanup-installers.yml` retains the five newest unexpired `OlliBot-win-x64` artifacts after successful uploads or manual dispatch.
+
+### Semantic versioning
+
+- Use PowerShell 7 with full Git history and tags. Run `git fetch origin --tags` and `./installer/Get-Version.ps1 -Commit dev` for the current development version. The first successful branch push running the new workflow publishes the pinned baselines `v1.0.0` on `c2c2070` and `v1.1.0-dev.0` on `5e1a08f`. Only the tag job needs write permission. Keep published tags immutable.
+- Squash feature PRs into `dev`. The first-parent count advances once per squash, merge or direct commit and once per individual rebased commit. PR builds use the proposed merge revision. The workflow passes the version to .NET and Inno Setup. Local installer builds must pass `/DAppVersion=<version>` to ISCC.
+- Review the proposed version in the PR summary against the last stable release. Compatible features use the planned minor version. For a breaking change to documented commands or configuration, start a new cycle by tagging a fresh `dev` commit with the next major version, for example `v2.0.0-dev.0`, before opening the release PR. Rebuild the candidate after a target change.
+- Use **Create a merge commit** for `dev` into `main`. The release workflow uses the exact second parent and tags the merge after the installer upload. The first subsequent `dev` commit starts the next minor cycle at `dev.0`. Wait for the release tag before starting that cycle. If a release fails, rerun it before merging another PR into `main`.
+- Reserve other PRs into `main` for compatible hotfixes. Squash the fix to increment the patch, then merge `main` back into `dev` with a merge commit. When syncing the original baseline branches, resolve the existing CI workflow conflict by retaining the versioned workflow from `dev`.
 
 The workflow publishes a self-contained `win-x64` bot to `artifacts/publish` and compiles `installer/OlliBot.iss` with Inno Setup 6. Setup preserves the existing base settings and excludes environment settings, databases and browsers. `installer/Service.ps1` registers a new automatic service or restarts an existing service only if setup stopped it. Check the 60-second stop window when changing job shutdown. Keep installer and workflow paths aligned.
 

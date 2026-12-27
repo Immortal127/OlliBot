@@ -31,7 +31,9 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "workflows", "workflows", "{
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Inno Setup", "Inno Setup", "{FB326C9B-551D-40DD-8755-F74D92538789}"
 	ProjectSection(SolutionItems) = preProject
+		installer\Get-Version.ps1 = installer\Get-Version.ps1
 		installer\OlliBot.iss = installer\OlliBot.iss
+		installer\Set-VersionTags.ps1 = installer\Set-VersionTags.ps1
 		installer\Service.ps1 = installer\Service.ps1
 	EndProjectSection
 EndProject
