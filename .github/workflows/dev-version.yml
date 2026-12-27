@@ -14,6 +14,8 @@ jobs:
     runs-on: windows-2025
     outputs:
       version: ${{ steps.version.outputs.version }}
+      checkpoint-version: ${{ steps.version.outputs.checkpoint-version }}
+      checkpoint-commit: ${{ steps.version.outputs.checkpoint-commit }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,9 +34,13 @@ jobs:
       - name: Calculate development version
         id: version
         run: |
-          $version = ./installer/Get-Version.ps1 -Mode Dev
-          "version=$version" >> $env:GITHUB_OUTPUT
-          "OlliBot $version" >> $env:GITHUB_STEP_SUMMARY
+          $development = ./installer/Get-Version.ps1 -Mode Dev -DevelopmentInfo
+          "version=$($development.Version)" >> $env:GITHUB_OUTPUT
+          "OlliBot $($development.Version)" >> $env:GITHUB_STEP_SUMMARY
+          if ($development.CheckpointCommit) {
+            "checkpoint-version=$($development.CheckpointVersion)" >> $env:GITHUB_OUTPUT
+            "checkpoint-commit=$($development.CheckpointCommit)" >> $env:GITHUB_OUTPUT
+          }
       - uses: actions/setup-dotnet@v4
         if: steps.release.outputs.covered != 'True'
         with:
@@ -51,7 +57,7 @@ jobs:
   checkpoint:
     name: Publish development checkpoint
     needs: development
-    if: endsWith(needs.development.outputs.version, '-dev.0')
+    if: needs.development.outputs.checkpoint-commit != ''
     permissions:
       contents: write
     runs-on: windows-2025
@@ -62,5 +68,6 @@ jobs:
           fetch-depth: 0
       - name: Publish missing checkpoints
         env:
-          APP_VERSION: ${{ needs.development.outputs.version }}
-        run: ./installer/Set-VersionTags.ps1 -Version $env:APP_VERSION -Publish
+          CHECKPOINT_VERSION: ${{ needs.development.outputs.checkpoint-version }}
+          CHECKPOINT_COMMIT: ${{ needs.development.outputs.checkpoint-commit }}
+        run: ./installer/Set-VersionTags.ps1 -Version $env:CHECKPOINT_VERSION -Commit $env:CHECKPOINT_COMMIT -Publish

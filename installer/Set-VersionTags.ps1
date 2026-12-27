@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$Version,
+    [string]$Commit = 'HEAD',
     [switch]$Publish
 )
 
@@ -16,7 +17,7 @@ if ($Version) {
     if ($Version -notmatch '^\d+\.\d+\.\d+(-dev\.0)?$') {
         throw 'Expected a release or development checkpoint.'
     }
-    $targets["v$Version"] = git rev-parse HEAD
+    $targets["v$Version"] = git rev-parse --verify "$Commit^{commit}"
 }
 
 $missing = @(

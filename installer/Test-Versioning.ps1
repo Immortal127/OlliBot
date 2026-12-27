@@ -78,6 +78,18 @@ try {
     if ($result.Version -ne '1.2.0-dev.0' -or $result.FileVersion -ne '1.2.0.0') {
         throw 'The next development cycle must start at 1.2.0-dev.0.'
     }
+    $first = git rev-parse HEAD
+    git commit -q --allow-empty -m second
+    $development = & "$PSScriptRoot/Get-Version.ps1" -DevelopmentInfo
+    if ($development.Version -ne '1.2.0-dev.1' -or $development.CheckpointVersion -ne '1.2.0-dev.0' -or
+        $development.CheckpointCommit -ne $first) {
+        throw 'A multi-commit push must tag the first commit and build the latest version.'
+    }
+    git tag v1.2.0-dev.0 $first
+    $retry = & "$PSScriptRoot/Get-Version.ps1" -DevelopmentInfo
+    if ($retry.CheckpointCommit -or $retry.Version -ne $development.Version) {
+        throw 'A retry must preserve the version and skip an existing checkpoint.'
+    }
     Write-Host 'Versioning checks passed.'
 }
 finally {
