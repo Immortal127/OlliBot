@@ -113,6 +113,7 @@ The workflow publishes a self-contained `win-x64` bot to `artifacts/publish` and
 
 - Understand the existing implementation first. Inspect callers, dependencies and tests before changing shared code.
 - Preserve architectural boundaries and existing behaviour unless the task explicitly changes it. Keep edits focused and avoid unrelated refactoring.
+- Update AGENTS.md as part of the same task whenever your changes affect the guide. Before finishing, check that the affected instructions, examples and references match the updated repository.
 - Prefer simple, maintainable solutions proportionate to the task. Avoid unnecessary abstractions, premature optimisation and speculative defensive programming.
 - Justify new dependencies and check framework and package compatibility before using new APIs. Use WinGet for Windows package management.
 - Build and run relevant tests where possible. Report assumptions, limitations and actual validation results. Claim success only for checks you performed.
