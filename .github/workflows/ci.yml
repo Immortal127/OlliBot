@@ -33,33 +33,10 @@ jobs:
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
           ./installer/Set-VersionTags.ps1
-          if ($env:GITHUB_BASE_REF -eq 'dev') {
-            $mode = 'Dev'
-          }
-          else {
-            $source = $env:GITHUB_HEAD_REF
-            $repository = $env:HEAD_REPO
-            if ($env:GITHUB_EVENT_NAME -eq 'push') {
-              $pulls = gh api "repos/$env:GITHUB_REPOSITORY/commits/$env:GITHUB_SHA/pulls" | ConvertFrom-Json
-              if ($LASTEXITCODE) { throw 'Cannot verify the merged PR.' }
-              $merged = @($pulls | Where-Object {
-                $_.merged_at -and $_.base.ref -eq 'main' -and $_.merge_commit_sha -eq $env:GITHUB_SHA
-              })
-              if ($merged.Count -ne 1) { throw 'Release main through a single PR.' }
-              $source = $merged[0].head.ref
-              $repository = $merged[0].head.repo.full_name
-            }
-            $mode = 'Hotfix'
-            if ($source -eq 'dev' -and $repository -eq $env:GITHUB_REPOSITORY) {
-              $mode = 'Release'
-            }
-          }
-          $version = ./installer/Get-Version.ps1 -Mode $mode -PullRequest ([int]$env:PR_NUMBER)
-          $fileVersion = $version.Split('-')[0] + '.0'
-          if ($version -match '-dev\.(\d+)$') { $fileVersion = $version.Split('-')[0] + ".$($Matches[1])" }
-          "version=$version" >> $env:GITHUB_OUTPUT
-          "file-version=$fileVersion" >> $env:GITHUB_OUTPUT
-          "OlliBot $version" >> $env:GITHUB_STEP_SUMMARY
+          $result = ./installer/Resolve-CiVersion.ps1
+          "version=$($result.Version)" >> $env:GITHUB_OUTPUT
+          "file-version=$($result.FileVersion)" >> $env:GITHUB_OUTPUT
+          "OlliBot $($result.Version)" >> $env:GITHUB_STEP_SUMMARY
 
   unit-tests:
     name: Unit tests
@@ -67,9 +44,13 @@ jobs:
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 9.0.x
+      - name: Test versioning
+        run: ./installer/Test-Versioning.ps1
       - name: Build solution
         run: dotnet build OlliBot.sln -c Release
       - name: Run unit tests
@@ -85,6 +66,8 @@ jobs:
       FILE_VERSION: ${{ needs.version.outputs.file-version }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 9.0.x
