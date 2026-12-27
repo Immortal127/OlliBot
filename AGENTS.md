@@ -105,12 +105,15 @@ The active suite covers URL detection and duplicate subscriber rejection. There 
 
 ## CI and Windows deployment
 
-`.github/workflows/ci.yml` builds and tests Release on pull requests targeting any branch. After tests pass, main PRs build the installer automatically. For dev, adding the `run-ci` label triggers the installer on that event. `.github/workflows/cleanup-installers.yml` retains the five newest unexpired `OlliBot-win-x64` artifacts after installer runs or manual dispatch.
+`.github/workflows/ci.yml` builds and tests Release on pull requests targeting any branch and on pushes to `main`. After tests pass, PRs targeting `dev` or `main` compile the installer. Only pushes to `main` compile and upload it. `.github/workflows/cleanup-installers.yml` retains the five newest unexpired `OlliBot-win-x64` artifacts after successful uploads or manual dispatch.
 
 The workflow publishes a self-contained `win-x64` bot to `artifacts/publish` and compiles `installer/OlliBot.iss` with Inno Setup 6. Setup preserves the existing base settings and excludes environment settings, databases and browsers. `installer/Service.ps1` registers a new automatic service or restarts an existing service only if setup stopped it. Check the 60-second stop window when changing job shutdown. Keep installer and workflow paths aligned.
 
 ## Agent working principles
 
+- Before starting each task, identify the base branch specified by the user or pull request. Otherwise, use the current branch's configured upstream. Check `git status --short --branch` and fetch the base branch from its remote, even with local edits. For example, run `git fetch origin dev` for `origin/dev`.
+- When the base branch is checked out, the working tree is clean and the local branch is behind with no local-only commits, fast-forward it with `git merge --ff-only origin/dev` (substitute the actual upstream). This is the only automatic merge authorised by this guide. On a feature branch, fetch the base for comparison and preserve the feature branch.
+- If the base is unclear, the fetch fails, the branches diverge or local changes prevent an update, report the situation before editing. Preserve local changes and history. Ask for direction if the task requires the latest base and the update is blocked.
 - Understand the existing implementation first. Inspect callers, dependencies and tests before changing shared code.
 - Preserve architectural boundaries and existing behaviour unless the task explicitly changes it. Keep edits focused and avoid unrelated refactoring.
 - Update AGENTS.md as part of the same task whenever your changes affect the guide. Before finishing, check that the affected instructions, examples and references match the updated repository.
