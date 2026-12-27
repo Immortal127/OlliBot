@@ -134,7 +134,7 @@ The workflow publishes a self-contained `win-x64` bot to `artifacts/publish` and
 
 ## Agent working principles
 
-- When opening a pull request, begin the description with **Written by AI.** For a PR that includes human-authored changes, use **This pull request description was written by AI.** State which changes the agent made.
+- When opening a pull request, begin the description with **Written by Codex 🤖**. If the PR includes human-authored changes, identify which changes Codex made.
 - Check the user's Codex configuration before starting each task. Recheck it before creating a branch and before pushing. Read the relevant settings in `~/.codex/config.toml` and any applicable project overrides without printing secrets. Use the configured `git-branch-prefix` (currently `ai-slop/`) for every new branch unless the user specifies an exact name. Before pushing, compare the current branch and the remote destination with the intended name. If the setting is unavailable or the names differ, resolve the discrepancy before proceeding.
 - Before starting each task, identify the base branch specified by the user or pull request. Otherwise, use the current branch's configured upstream. Check `git status --short --branch` and fetch the base branch from its remote, even with local edits. For example, run `git fetch origin dev` for `origin/dev`.
 - When the base branch is checked out, the working tree is clean and the local branch is behind with no local-only commits, fast-forward it with `git merge --ff-only origin/dev` (substitute the actual upstream). This is the only automatic merge authorised by this guide. On a feature branch, fetch the base for comparison and preserve the feature branch.
