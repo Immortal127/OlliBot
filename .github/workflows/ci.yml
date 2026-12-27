@@ -27,7 +27,6 @@ jobs:
   installer:
     name: Build installer
     needs: unit-tests
-    if: github.event_name == 'push' || github.base_ref == 'main' || github.base_ref == 'dev'
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v4
