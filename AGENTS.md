@@ -107,9 +107,11 @@ The active suite covers URL detection and duplicate subscriber rejection. There 
 
 `.github/workflows/ci.yml` builds and tests Release on pull requests targeting any branch and on pushes to `main`. Unit tests run independently of version resolution. PRs targeting `dev` or `main` and pushes to `main` also resolve SemVer and compile the installer once both checks pass. Only pushes to `main` upload it. `.github/workflows/cleanup-installers.yml` retains the five newest unexpired `OlliBot-win-x64` artifacts after successful uploads or manual dispatch.
 
-Pushes to `dev` run `.github/workflows/dev-version.yml` to calculate the development version and publish missing checkpoints. The workflow builds and tests the push unless an open `dev` → `main` PR has the same head commit. In that case the release PR runs the build and tests once on the proposed merge.
+Pushes to `dev` run `.github/workflows/dev-version.yml` to calculate the development version with read-only access. The workflow builds and tests the push unless an open `dev` → `main` PR has the same head commit. In that case the release PR runs the build and tests once on the proposed merge. Only a successful `dev.0` build starts the separate checkpoint job with write access.
 
 ### Semantic versioning
+
+- `installer/Resolve-CiVersion.ps1` selects the release mode from PR metadata and supplies the installer and Windows file versions. Run `./installer/Test-Versioning.ps1` in PowerShell 7 to exercise the release rules in a temporary Git repository. CI runs this check with the unit tests.
 
 - Use PowerShell 7 with full Git history and tags. Run `git fetch origin --tags` and `./installer/Get-Version.ps1 -Commit dev` for the current development version. The pinned baselines are `v1.0.0` on `c2c2070` and `v1.1.0-dev.0` on `5e1a08f`. Only the development checkpoint and release tag jobs need write permission. Keep published tags immutable.
 - Squash feature PRs into `dev`. The first-parent count advances once per squash, merge or direct commit and once per individual rebased commit. PR builds use the proposed merge revision. The installer job passes the version to .NET publish and Inno Setup. Local installer builds must pass `/DAppVersion=<version>` to ISCC.

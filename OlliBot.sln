@@ -34,6 +34,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Inno Setup", "Inno Setup", 
 	ProjectSection(SolutionItems) = preProject
 		installer\Get-Version.ps1 = installer\Get-Version.ps1
 		installer\OlliBot.iss = installer\OlliBot.iss
+		installer\Resolve-CiVersion.ps1 = installer\Resolve-CiVersion.ps1
+		installer\Test-Versioning.ps1 = installer\Test-Versioning.ps1
 		installer\Set-VersionTags.ps1 = installer\Set-VersionTags.ps1
 		installer\Service.ps1 = installer\Service.ps1
 	EndProjectSection
