@@ -1,8 +1,7 @@
-name: OlliBot installer
+name: OlliBot CI
 
 on:
   pull_request:
-    branches: [main, dev]
     types: [opened, reopened, synchronize, labeled, edited]
 
 permissions:
@@ -27,7 +26,7 @@ jobs:
     name: Build installer
     needs: unit-tests
     # On dev, only adding the label requests an installer for this commit.
-    if: github.base_ref == 'main' || (github.event.action == 'labeled' && github.event.label.name == 'run-ci')
+    if: github.base_ref == 'main' || (github.base_ref == 'dev' && github.event.action == 'labeled' && github.event.label.name == 'run-ci')
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v4
