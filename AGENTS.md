@@ -105,7 +105,7 @@ The active suite covers URL detection and duplicate subscriber rejection. There 
 
 ## CI and Windows deployment
 
-`.github/workflows/ci.yml` builds and tests Release on pull requests targeting `main` or `dev`. After tests pass, main PRs build the installer automatically. For dev, adding the `run-ci` label triggers the installer on that event. `.github/workflows/cleanup-installers.yml` retains the five newest unexpired `OlliBot-win-x64` artifacts after installer runs or manual dispatch.
+`.github/workflows/ci.yml` builds and tests Release on pull requests targeting any branch. After tests pass, main PRs build the installer automatically. For dev, adding the `run-ci` label triggers the installer on that event. `.github/workflows/cleanup-installers.yml` retains the five newest unexpired `OlliBot-win-x64` artifacts after installer runs or manual dispatch.
 
 The workflow publishes a self-contained `win-x64` bot to `artifacts/publish` and compiles `installer/OlliBot.iss` with Inno Setup 6. Setup preserves the existing base settings and excludes environment settings, databases and browsers. `installer/Service.ps1` registers a new automatic service or restarts an existing service only if setup stopped it. Check the 60-second stop window when changing job shutdown. Keep installer and workflow paths aligned.
 
