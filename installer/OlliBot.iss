@@ -1,7 +1,11 @@
+#ifndef AppVersion
+  #error Pass /DAppVersion=<version> from the published bot.
+#endif
+
 [Setup]
 AppId=OlliBot
 AppName=OlliBot
-AppVersion=1.0
+AppVersion={#AppVersion}
 DefaultDirName={autopf}\OlliBot
 DisableDirPage=yes
 UsePreviousAppDir=no
