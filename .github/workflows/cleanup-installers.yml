@@ -2,7 +2,7 @@ name: Clean up OlliBot installers
 
 on:
   workflow_run:
-    workflows: [OlliBot installer]
+    workflows: [OlliBot installer, OlliBot CI]
     types: [completed]
   workflow_dispatch:
 

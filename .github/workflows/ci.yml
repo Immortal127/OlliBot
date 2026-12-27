@@ -1,4 +1,4 @@
-name: OlliBot installer
+name: OlliBot CI
 
 on:
   pull_request:
