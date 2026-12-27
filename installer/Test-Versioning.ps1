@@ -67,6 +67,11 @@ try {
     git commit -q --allow-empty -m untagged
     git commit -q --allow-empty -m next
     Assert-Rejected 'previous main commit'
+    $preview = & "$PSScriptRoot/Resolve-CiVersion.ps1" -EventName pull_request -Base 'feature/base' -PullRequest 29
+    $revision = git rev-parse --short=12 HEAD
+    if ($preview.Version -ne "0.0.0-pr.29.g$revision" -or $preview.FileVersion -ne '0.0.0.0') {
+        throw 'A stacked PR must use the preview version for its proposed merge revision.'
+    }
     git switch -q dev
     git commit -q --allow-empty -m next-cycle
     $result = & "$PSScriptRoot/Resolve-CiVersion.ps1" -EventName pull_request -Base dev -PullRequest 1
