@@ -1,15 +1,69 @@
-name: OlliBot installer
+name: OlliBot CI
 
 on:
+  push:
+    branches: [main]
   pull_request:
-    branches: [main, dev]
+    types: [opened, reopened, synchronize, edited]
 
 permissions:
   contents: read
 
 jobs:
+  version:
+    name: Resolve SemVer
+    if: github.event_name == 'push' || github.base_ref == 'dev' || github.base_ref == 'main'
+    runs-on: windows-2025
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+      file-version: ${{ steps.resolve.outputs.file-version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Resolve version
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          ./installer/Set-VersionTags.ps1
+          if ($env:GITHUB_BASE_REF -eq 'dev') {
+            $mode = 'Dev'
+          }
+          else {
+            $source = $env:GITHUB_HEAD_REF
+            $repository = $env:HEAD_REPO
+            if ($env:GITHUB_EVENT_NAME -eq 'push') {
+              $pulls = gh api "repos/$env:GITHUB_REPOSITORY/commits/$env:GITHUB_SHA/pulls" | ConvertFrom-Json
+              if ($LASTEXITCODE) { throw 'Cannot verify the merged PR.' }
+              $merged = @($pulls | Where-Object {
+                $_.merged_at -and $_.base.ref -eq 'main' -and $_.merge_commit_sha -eq $env:GITHUB_SHA
+              })
+              if ($merged.Count -ne 1) { throw 'Release main through a single PR.' }
+              $source = $merged[0].head.ref
+              $repository = $merged[0].head.repo.full_name
+            }
+            $mode = 'Hotfix'
+            if ($source -eq 'dev' -and $repository -eq $env:GITHUB_REPOSITORY) {
+              $mode = 'Release'
+            }
+          }
+          $version = ./installer/Get-Version.ps1 -Mode $mode -PullRequest ([int]$env:PR_NUMBER)
+          $fileVersion = $version.Split('-')[0] + '.0'
+          if ($version -match '-dev\.(\d+)$') { $fileVersion = $version.Split('-')[0] + ".$($Matches[1])" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "file-version=$fileVersion" >> $env:GITHUB_OUTPUT
+          "OlliBot $version" >> $env:GITHUB_STEP_SUMMARY
+
   unit-tests:
     name: Unit tests
+    # Required checks must run on every triggered event, including metadata edits.
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v4
@@ -23,21 +77,44 @@ jobs:
 
   installer:
     name: Build installer
-    needs: unit-tests
+    needs: [version, unit-tests]
+    if: needs.version.result == 'success' && needs.unit-tests.result == 'success'
     runs-on: windows-2025
+    env:
+      APP_VERSION: ${{ needs.version.outputs.version }}
+      FILE_VERSION: ${{ needs.version.outputs.file-version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 9.0.x
       - name: Publish Windows bot
-        run: dotnet publish OlliBot.Bot/OlliBot.Bot.csproj -c Release -r win-x64 --self-contained -o artifacts/publish
+        run: dotnet publish OlliBot.Bot/OlliBot.Bot.csproj -c Release -r win-x64 --self-contained -o artifacts/publish -p:Version=$env:APP_VERSION -p:FileVersion=$env:FILE_VERSION
       - name: Compile installer
         run: |
           $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
-          & $compiler installer/OlliBot.iss
-      - uses: actions/upload-artifact@v4
+          & $compiler "/DAppVersion=$env:APP_VERSION" installer/OlliBot.iss
+      - name: Upload installer
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
         with:
           name: OlliBot-win-x64
           path: artifacts/installer/OlliBot-Setup.exe
           if-no-files-found: error
+          overwrite: true
+
+  tags:
+    name: Publish version tags
+    needs: [version, unit-tests, installer]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publish missing tags
+        env:
+          APP_VERSION: ${{ needs.version.outputs.version }}
+        run: ./installer/Set-VersionTags.ps1 -Version $env:APP_VERSION -Publish
