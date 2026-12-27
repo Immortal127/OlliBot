@@ -12,7 +12,6 @@ permissions:
 jobs:
   version:
     name: Resolve SemVer
-    if: github.event_name == 'push' || github.base_ref == 'dev' || github.base_ref == 'main'
     runs-on: windows-2025
     permissions:
       contents: read
