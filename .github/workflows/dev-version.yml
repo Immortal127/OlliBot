@@ -1,0 +1,57 @@
+name: OlliBot development version
+
+on:
+  push:
+    branches: [dev]
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  checkpoint:
+    name: Development push
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check for a release PR covering this commit
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $owner = $env:GITHUB_REPOSITORY_OWNER
+          $pulls = gh api "repos/$env:GITHUB_REPOSITORY/pulls?state=open&base=main&head=${owner}:dev" | ConvertFrom-Json
+          if ($LASTEXITCODE) { throw 'Cannot check for an open release PR.' }
+          $covered = $env:GITHUB_SHA -in $pulls.head.sha
+          "covered=$covered" >> $env:GITHUB_OUTPUT
+      - name: Calculate development version
+        id: version
+        run: |
+          $version = ./installer/Get-Version.ps1 -Mode Dev
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "OlliBot $version" >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/setup-dotnet@v4
+        if: steps.release.outputs.covered != 'True'
+        with:
+          dotnet-version: 9.0.x
+      - name: Build and test standalone development push
+        if: steps.release.outputs.covered != 'True'
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $fileVersion = $env:APP_VERSION.Replace('-dev.', '.')
+          dotnet build OlliBot.sln -c Release -p:Version=$env:APP_VERSION -p:FileVersion=$fileVersion
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet test OlliBot.sln -c Release --no-build
+      - name: Publish missing checkpoints
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if ($env:APP_VERSION.EndsWith('-dev.0')) {
+            ./installer/Set-VersionTags.ps1 -Version $env:APP_VERSION -Publish
+          }
+          else {
+            ./installer/Set-VersionTags.ps1 -Publish
+          }

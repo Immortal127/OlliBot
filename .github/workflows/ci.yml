@@ -2,7 +2,7 @@ name: OlliBot CI
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main]
   pull_request:
     types: [opened, reopened, synchronize, edited]
 
@@ -12,6 +12,7 @@ permissions:
 jobs:
   version:
     name: Resolve SemVer
+    if: github.event_name == 'push' || github.base_ref == 'dev' || github.base_ref == 'main'
     runs-on: windows-2025
     permissions:
       contents: read
@@ -32,11 +33,10 @@ jobs:
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
           ./installer/Set-VersionTags.ps1
-          $mode = 'Preview'
-          if ($env:GITHUB_REF -eq 'refs/heads/dev' -or $env:GITHUB_BASE_REF -eq 'dev') {
+          if ($env:GITHUB_BASE_REF -eq 'dev') {
             $mode = 'Dev'
           }
-          elseif ($env:GITHUB_REF -eq 'refs/heads/main' -or $env:GITHUB_BASE_REF -eq 'main') {
+          else {
             $source = $env:GITHUB_HEAD_REF
             $repository = $env:HEAD_REPO
             if ($env:GITHUB_EVENT_NAME -eq 'push') {
@@ -63,7 +63,6 @@ jobs:
 
   unit-tests:
     name: Unit tests
-    needs: version
     # Required checks must run on every triggered event, including metadata edits.
     runs-on: windows-2025
     steps:
@@ -72,14 +71,14 @@ jobs:
         with:
           dotnet-version: 9.0.x
       - name: Build solution
-        run: dotnet build OlliBot.sln -c Release -p:Version=${{ needs.version.outputs.version }} -p:FileVersion=${{ needs.version.outputs.file-version }}
+        run: dotnet build OlliBot.sln -c Release
       - name: Run unit tests
         run: dotnet test OlliBot.sln -c Release --no-build
 
   installer:
     name: Build installer
     needs: [version, unit-tests]
-    if: github.ref != 'refs/heads/dev'
+    if: needs.version.result == 'success' && needs.unit-tests.result == 'success'
     runs-on: windows-2025
     env:
       APP_VERSION: ${{ needs.version.outputs.version }}
@@ -107,9 +106,7 @@ jobs:
   tags:
     name: Publish version tags
     needs: [version, unit-tests, installer]
-    if: >-
-      !cancelled() && github.event_name == 'push' && needs.unit-tests.result == 'success' &&
-      (github.ref == 'refs/heads/dev' || needs.installer.result == 'success')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
     runs-on: windows-2025
@@ -120,10 +117,4 @@ jobs:
       - name: Publish missing tags
         env:
           APP_VERSION: ${{ needs.version.outputs.version }}
-        run: |
-          if ($env:GITHUB_REF -eq 'refs/heads/main' -or $env:APP_VERSION.EndsWith('-dev.0')) {
-            ./installer/Set-VersionTags.ps1 -Version $env:APP_VERSION -Publish
-          }
-          else {
-            ./installer/Set-VersionTags.ps1 -Publish
-          }
+        run: ./installer/Set-VersionTags.ps1 -Version $env:APP_VERSION -Publish
