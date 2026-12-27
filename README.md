@@ -2,6 +2,7 @@
 
 Discord Bot written in C# using Discord.Net.
 
+See the [CI and release guide](CI.md) for pull request checks, versioning and Windows installers.
 
 ## Roadmap
 

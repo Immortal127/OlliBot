@@ -4,6 +4,14 @@ OlliBot is a C# Discord bot hosted as a .NET worker or Windows service. It handl
 
 ## Repository structure and dependency rules
 
+### Visual Studio Solution Explorer
+
+Whenever you add, move, rename or delete a repository file outside the five projects, update the `SolutionItems` entries in `OlliBot.sln` as part of the same task. This applies to loose files such as Markdown guides, YAML workflows, scripts and repository settings. Exclude the solution itself, ignored files, generated output and local secrets.
+
+- Add root Markdown files to `Documentation` and root repository settings to `Solution Items`. Group other loose files by their repository paths, including `.github/workflows` and `installer`. Reuse existing solution folders and create nested folders for new paths as needed.
+- Use paths relative to the solution with backslashes. Update both sides of the `path = path` entry when a file moves or changes name. Remove obsolete entries when deleting files.
+- Before finishing, check that each affected file appears exactly once in the intended folder and that no old paths remain. Run `dotnet sln OlliBot.sln list` to verify that the solution still loads all five projects.
+
 All five projects in `OlliBot.sln` target `net9.0` with nullable reference types and implicit usings enabled. Keep project references in the following directions.
 
 | Project | Direct project dependencies | Responsibility |
@@ -104,6 +112,8 @@ Use xUnit v3 3.2.2 and NSubstitute 5.3.0. Follow `OlliBot.Tests/HelperTests.cs` 
 The active suite covers URL detection and duplicate subscriber rejection. There is no integration suite. `OlliBot.Tests/MessageFactoryTests.cs` and `OlliBot.Bot/Modules/ConfigCommands.cs` are excluded from compilation. Use the current mapper and Discord.Net modules for new work. For changes beyond unit coverage, verify the affected path with isolated data or a test bot where available. Exercise guild isolation, permission failures, repeated scans, subscription changes or shutdown as relevant.
 
 ## CI and Windows deployment
+
+See [CI.md](CI.md) for the contributor walkthrough. Update it when workflow behaviour changes.
 
 `.github/workflows/ci.yml` builds and tests Release on pull requests targeting any branch and on pushes to `main`. Unit tests run independently of version resolution. Every PR and push to `main` resolves SemVer and compiles the installer after version resolution and tests pass. For PRs targeting a feature branch, CI uses a preview version such as `0.0.0-pr.29.g123456789abc` and Windows file version `0.0.0.0`. Before merging a stack into `dev`, check that Unit tests, Resolve SemVer and Build installer passed on each PR. Only pushes to `main` upload it. `.github/workflows/cleanup-installers.yml` retains the five newest unexpired `OlliBot-win-x64` artifacts after successful uploads or manual dispatch.
 

@@ -16,7 +16,12 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{CC503C03-0AB6-43E7-BF51-B3B38B12B62B}"
 	ProjectSection(SolutionItems) = preProject
 		.gitignore = .gitignore
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Documentation", "Documentation", "{4ECA38E7-E71A-4D40-B5DF-1AB1E1275A19}"
+	ProjectSection(SolutionItems) = preProject
 		AGENTS.md = AGENTS.md
+		CI.md = CI.md
 		README.md = README.md
 		risk-register.md = risk-register.md
 	EndProjectSection
@@ -30,15 +35,15 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "workflows", "workflows", "{
 		.github\workflows\dev-version.yml = .github\workflows\dev-version.yml
 	EndProjectSection
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Inno Setup", "Inno Setup", "{FB326C9B-551D-40DD-8755-F74D92538789}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "installer", "installer", "{FB326C9B-551D-40DD-8755-F74D92538789}"
 	ProjectSection(SolutionItems) = preProject
 		installer\Get-Version.ps1 = installer\Get-Version.ps1
 		installer\OlliBot.iss = installer\OlliBot.iss
 		installer\Publish-Release.ps1 = installer\Publish-Release.ps1
 		installer\Resolve-CiVersion.ps1 = installer\Resolve-CiVersion.ps1
-		installer\Test-Versioning.ps1 = installer\Test-Versioning.ps1
-		installer\Set-VersionTags.ps1 = installer\Set-VersionTags.ps1
 		installer\Service.ps1 = installer\Service.ps1
+		installer\Set-VersionTags.ps1 = installer\Set-VersionTags.ps1
+		installer\Test-Versioning.ps1 = installer\Test-Versioning.ps1
 	EndProjectSection
 EndProject
 Global
