@@ -38,12 +38,15 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "installer", "installer", "{FB326C9B-551D-40DD-8755-F74D92538789}"
 	ProjectSection(SolutionItems) = preProject
 		installer\Get-Version.ps1 = installer\Get-Version.ps1
+		installer\Mascot.png = installer\Mascot.png
+		installer\OlliBot.ico = installer\OlliBot.ico
 		installer\OlliBot.iss = installer\OlliBot.iss
 		installer\Publish-Release.ps1 = installer\Publish-Release.ps1
 		installer\Resolve-CiVersion.ps1 = installer\Resolve-CiVersion.ps1
 		installer\Service.ps1 = installer\Service.ps1
 		installer\Set-VersionTags.ps1 = installer\Set-VersionTags.ps1
 		installer\Test-Versioning.ps1 = installer\Test-Versioning.ps1
+		installer\Wizard.png = installer\Wizard.png
 	EndProjectSection
 EndProject
 Global

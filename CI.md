@@ -30,7 +30,7 @@ The first two jobs start in parallel on separate Windows runners. The installer 
 
 **Unit tests** first runs [Test-Versioning.ps1](installer/Test-Versioning.ps1) in a temporary Git repository. It exercises releases, hotfixes, accidental squashes, missing tags, retries and multi-commit pushes. The job then builds the solution in Release mode with .NET 9 and runs the bot tests against that build. If version resolution fails, the tests can still report their own result.
 
-**Build installer** publishes a self-contained Windows x64 bot and compiles [OlliBot.iss](installer/OlliBot.iss) with Inno Setup 6. Both use the version from the first job. Windows file properties use four numbers, so `1.2.0-dev.3` becomes `1.2.0.3`. A release candidate for `1.2.0` uses `1.2.0.0`. The installer is available for download only after a successful upload on `main`.
+**Build installer** publishes a self-contained Windows x64 bot and compiles [OlliBot.iss](installer/OlliBot.iss) with Inno Setup 6.7 or later. The installer uses OlliBot.ico for Setup and Uninstall. The wizard has a dark purple background. InitializeWizard centers Wizard.png below the text on the welcome and completion pages. Other pages use Mascot.png in the header. Both use the version from the first job. Windows file properties use four numbers, so `1.2.0-dev.3` becomes `1.2.0.3`. A release candidate for `1.2.0` uses `1.2.0.0`. The installer is available for download only after a successful upload on `main`.
 
 ## 2. Merge into dev
 

@@ -6,6 +6,14 @@
 AppId=OlliBot
 AppName=OlliBot
 AppVersion={#AppVersion}
+SetupIconFile=OlliBot.ico
+WizardStyle=modern dark includetitlebar hidebevels
+WizardBackColor=#201338
+WizardImageBackColor=none
+WizardSmallImageBackColor=none
+DisableWelcomePage=no
+WizardImageFile=Wizard.png
+WizardSmallImageFile=Mascot.png
 DefaultDirName={autopf}\OlliBot
 DisableDirPage=yes
 UsePreviousAppDir=no
@@ -23,6 +31,31 @@ Source: "..\artifacts\publish\appsettings.json"; DestDir: "{app}"; Flags: onlyif
 Source: "..\artifacts\publish\*"; DestDir: "{app}"; Excludes: "appsettings*.json,*.db,*.db-*,*.sqlite,*.sqlite-*,*.sqlite3,*.sqlite3-*,\browsers"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Code]
+procedure CenterWizardPage(Page: TNewNotebookPage; Artwork: TBitmapImage;
+  Heading, Body: TNewStaticText);
+var
+  ImageSize, Margin, TextWidth: Integer;
+begin
+  ImageSize := ScaleX(214);
+  Artwork.SetBounds((Page.ClientWidth - ImageSize) div 2,
+    Page.ClientHeight - ScaleX(218), ImageSize, ImageSize);
+  Margin := ScaleX(16);
+  TextWidth := Page.ClientWidth - 2 * Margin;
+  Heading.Alignment := taCenter;
+  Heading.SetBounds(Margin, ScaleY(22), TextWidth, ScaleY(44));
+  Body.Alignment := taCenter;
+  Body.SetBounds(Margin, Heading.Top + Heading.Height, TextWidth,
+    Artwork.Top - Heading.Top - Heading.Height);
+end;
+
+procedure InitializeWizard;
+begin
+  with WizardForm do begin
+    CenterWizardPage(WelcomePage, WizardBitmapImage, WelcomeLabel1, WelcomeLabel2);
+    CenterWizardPage(FinishedPage, WizardBitmapImage2, FinishedHeadingLabel, FinishedLabel);
+  end;
+end;
+
 function RunServiceAction(Action: string): Boolean;
 var
   ExitCode: Integer;
