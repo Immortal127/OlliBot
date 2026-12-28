@@ -5,7 +5,8 @@ param(
     [string]$Commit = 'HEAD',
     [string]$Main = 'origin/main',
     [string]$Dev = 'origin/dev',
-    [int]$PullRequest = 0
+    [int]$PullRequest = 0,
+    [switch]$DevelopmentInfo
 )
 
 $ErrorActionPreference = 'Stop'
@@ -32,13 +33,22 @@ function Get-DevelopmentVersion($History, $Releases) {
     for ($index = 0; $index -lt $History.Count; $index++) {
         $id = $History[$index].Id
         if ($checkpoints.ContainsKey($id)) {
-            return "$($checkpoints[$id])-dev.$index"
+            return [pscustomobject]@{
+                Version = "$($checkpoints[$id])-dev.$index"
+                CheckpointVersion = $null
+                CheckpointCommit = $null
+            }
         }
         if ($index -gt 0 -and $promotions.ContainsKey($id)) {
             $previous = [version]$promotions[$id]
             $minor = $previous.Minor + 1
             $number = $index - 1
-            return "$($previous.Major).$minor.0-dev.$number"
+            $target = "$($previous.Major).$minor.0"
+            return [pscustomobject]@{
+                Version = "$target-dev.$number"
+                CheckpointVersion = "$target-dev.0"
+                CheckpointCommit = $History[$number].Id
+            }
         }
     }
     throw 'No development checkpoint found. Fetch full history and tags.'
@@ -77,7 +87,11 @@ $releases = @(
     }
 )
 if (!$releases.Count) { throw 'No stable release tag found on main.' }
-if ($Mode -eq 'Dev') { return Get-DevelopmentVersion $history $releases }
+if ($Mode -eq 'Dev') {
+    $development = Get-DevelopmentVersion $history $releases
+    if ($DevelopmentInfo) { return $development }
+    return $development.Version
+}
 
 $head = $history[0]
 if ($stable.ContainsKey($head.Id)) { return $stable[$head.Id] }
@@ -97,7 +111,7 @@ else {
         throw 'The release must merge a dev revision.'
     }
     $development = Get-DevelopmentVersion @(Get-History $source) $releases
-    $version = $development.Split('-')[0]
+    $version = $development.Version.Split('-')[0]
     if ([version]$version -le $last) { throw "Release $version must exceed $last." }
 }
 if ($PullRequest) { return "$version-rc.$PullRequest.g$($head.Id.Substring(0, 12))" }

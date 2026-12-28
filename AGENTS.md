@@ -4,6 +4,14 @@ OlliBot is a C# Discord bot hosted as a .NET worker or Windows service. It handl
 
 ## Repository structure and dependency rules
 
+### Visual Studio Solution Explorer
+
+Whenever you add, move, rename or delete a repository file outside the five projects, update the `SolutionItems` entries in `OlliBot.sln` as part of the same task. This applies to loose files such as Markdown guides, YAML workflows, scripts and repository settings. Exclude the solution itself, ignored files, generated output and local secrets.
+
+- Add root Markdown files to `Documentation` and root repository settings to `Solution Items`. Group other loose files by their repository paths, including `.github/workflows` and `installer`. Reuse existing solution folders and create nested folders for new paths as needed.
+- Use paths relative to the solution with backslashes. Update both sides of the `path = path` entry when a file moves or changes name. Remove obsolete entries when deleting files.
+- Before finishing, check that each affected file appears exactly once in the intended folder and that no old paths remain. Run `dotnet sln OlliBot.sln list` to verify that the solution still loads all five projects.
+
 All five projects in `OlliBot.sln` target `net9.0` with nullable reference types and implicit usings enabled. Keep project references in the following directions.
 
 | Project | Direct project dependencies | Responsibility |
@@ -105,22 +113,30 @@ The active suite covers URL detection and duplicate subscriber rejection. There 
 
 ## CI and Windows deployment
 
-`.github/workflows/ci.yml` builds and tests Release on pull requests targeting any branch and on pushes to `main`. Unit tests run independently of version resolution. PRs targeting `dev` or `main` and pushes to `main` also resolve SemVer and compile the installer once both checks pass. Only pushes to `main` upload it. `.github/workflows/cleanup-installers.yml` retains the five newest unexpired `OlliBot-win-x64` artifacts after successful uploads or manual dispatch.
+See [CI.md](CI.md) for the contributor walkthrough. Update it when workflow behaviour changes.
 
-Pushes to `dev` run `.github/workflows/dev-version.yml` to calculate the development version and publish missing checkpoints. The workflow builds and tests the push unless an open `dev` → `main` PR has the same head commit. In that case the release PR runs the build and tests once on the proposed merge.
+`.github/workflows/ci.yml` builds and tests Release on pull requests targeting any branch and on pushes to `main`. Unit tests run independently of version resolution. Every PR and push to `main` resolves SemVer and compiles the installer after version resolution and tests pass. For PRs targeting a feature branch, CI uses a preview version such as `0.0.0-pr.29.g123456789abc` and Windows file version `0.0.0.0`. Before merging a stack into `dev`, check that Unit tests, Resolve SemVer and Build installer passed on each PR. Only pushes to `main` upload it. `.github/workflows/cleanup-installers.yml` retains the five newest unexpired `OlliBot-win-x64` artifacts after successful uploads or manual dispatch.
+
+Pushes to `dev` run `.github/workflows/dev-version.yml` to calculate the development version with read-only access. The workflow builds and tests the push unless an open `dev` → `main` PR has the same head commit. In that case the release PR runs the build and tests once on the proposed merge. After a successful development job, the separate write-enabled job publishes any missing `dev.0` checkpoint on the first commit of the cycle, even when the push contains multiple commits.
 
 ### Semantic versioning
+
+- `installer/Resolve-CiVersion.ps1` selects the release mode from PR metadata and supplies the installer and Windows file versions. Run `./installer/Test-Versioning.ps1` in PowerShell 7 to exercise the release rules in a temporary Git repository. CI runs this check with the unit tests.
 
 - Use PowerShell 7 with full Git history and tags. Run `git fetch origin --tags` and `./installer/Get-Version.ps1 -Commit dev` for the current development version. The pinned baselines are `v1.0.0` on `c2c2070` and `v1.1.0-dev.0` on `5e1a08f`. Only the development checkpoint and release tag jobs need write permission. Keep published tags immutable.
 - Squash feature PRs into `dev`. The first-parent count advances once per squash, merge or direct commit and once per individual rebased commit. PR builds use the proposed merge revision. The installer job passes the version to .NET publish and Inno Setup. Local installer builds must pass `/DAppVersion=<version>` to ISCC.
 - Review the proposed version in the PR summary against the last stable release. Compatible features use the planned minor version. For a breaking change to documented commands or configuration, start a new cycle by tagging a fresh `dev` commit with the next major version, for example `v2.0.0-dev.0`, before opening the release PR. Rebuild the candidate after a target change.
 - Use **Create a merge commit** for `dev` into `main`. The release workflow uses the exact second parent and tags the merge after the installer upload. The first subsequent `dev` commit starts the next minor cycle at `dev.0`. Wait for the release tag before starting that cycle. If a release fails, rerun it before merging another PR into `main`.
+- After tagging, `installer/Publish-Release.ps1` verifies the downloaded Actions artifact and publishes the same `OlliBot-Setup.exe` and `OlliBot-Setup.exe.sha256` on GitHub Releases. Retry the failed publication job with the original artifact. Matching assets are reused and mismatches stop publication. Verify a download with `Get-FileHash ./OlliBot-Setup.exe -Algorithm SHA256` against the checksum file. The five-artifact cleanup applies only to Actions.
 - Reserve other PRs into `main` for compatible hotfixes. Squash the fix to increment the patch, then merge `main` back into `dev` with a merge commit. When syncing the original baseline branches, resolve the existing CI workflow conflict by retaining the versioned workflow from `dev`.
 
-The workflow publishes a self-contained `win-x64` bot to `artifacts/publish` and compiles `installer/OlliBot.iss` with Inno Setup 6. Setup preserves the existing base settings and excludes environment settings, databases and browsers. `installer/Service.ps1` registers a new automatic service or restarts an existing service only if setup stopped it. Check the 60-second stop window when changing job shutdown. Keep installer and workflow paths aligned.
+The workflow publishes a self-contained `win-x64` bot to `artifacts/publish` and compiles `installer/OlliBot.iss` with Inno Setup 6.7 or later. OlliBot.Bot.exe, Setup and Uninstall share installer/OlliBot.ico. The wizard has a dark purple background. InitializeWizard centers Wizard.png below the text on the welcome and completion pages. Other pages use Mascot.png in the header. Setup preserves the existing base settings and excludes environment settings, databases and browsers. `installer/Service.ps1` registers a new automatic service or restarts an existing service only if setup stopped it. Check the 60-second stop window when changing job shutdown. Keep installer and workflow paths aligned.
 
 ## Agent working principles
 
+- When Codex writes a pull request description, start it with the appropriate authorship indicator.
+  - If Codex wrote all the changes, use **Written by Codex 🤖**.
+  - If a human wrote any of the changes, use **PR description written by Codex 🤖**. Credit each human author by name or GitHub handle and describe the code they wrote. For mixed contributions, also identify which changes Codex made. If an author's identity is unclear, ask the user before attributing the work.
 - Check the user's Codex configuration before starting each task. Recheck it before creating a branch and before pushing. Read the relevant settings in `~/.codex/config.toml` and any applicable project overrides without printing secrets. Use the configured `git-branch-prefix` (currently `ai-slop/`) for every new branch unless the user specifies an exact name. Before pushing, compare the current branch and the remote destination with the intended name. If the setting is unavailable or the names differ, resolve the discrepancy before proceeding.
 - Before starting each task, identify the base branch specified by the user or pull request. Otherwise, use the current branch's configured upstream. Check `git status --short --branch` and fetch the base branch from its remote, even with local edits. For example, run `git fetch origin dev` for `origin/dev`.
 - When the base branch is checked out, the working tree is clean and the local branch is behind with no local-only commits, fast-forward it with `git merge --ff-only origin/dev` (substitute the actual upstream). This is the only automatic merge authorised by this guide. On a feature branch, fetch the base for comparison and preserve the feature branch.
