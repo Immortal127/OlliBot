@@ -21,7 +21,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
 OutputDir=..\artifacts\installer
-OutputBaseFilename=OlliBot-Setup
+OutputBaseFilename=OlliBot-Setup-{#AppVersion}
 Compression=lzma2/fast
 SolidCompression=yes
 
