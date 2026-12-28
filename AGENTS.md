@@ -8,7 +8,7 @@ OlliBot is a C# Discord bot hosted as a .NET worker or Windows service. It handl
 
 Whenever you add, move, rename or delete a repository file outside the five projects, update the `SolutionItems` entries in `OlliBot.sln` as part of the same task. This applies to loose files such as Markdown guides, YAML workflows, scripts and repository settings. Exclude the solution itself, ignored files, generated output and local secrets.
 
-- Add root Markdown files to `Documentation` and root repository settings to `Solution Items`. Group other loose files by their repository paths, including `.github/workflows` and `installer`. Reuse existing solution folders and create nested folders for new paths as needed.
+- Add root Markdown files and guides under `docs/` to `Documentation` and root repository settings to `Solution Items`. Group other loose files by their repository paths, including `.github/workflows` and `installer`. Reuse existing solution folders and create nested folders for new paths as needed.
 - Use paths relative to the solution with backslashes. Update both sides of the `path = path` entry when a file moves or changes name. Remove obsolete entries when deleting files.
 - Before finishing, check that each affected file appears exactly once in the intended folder and that no old paths remain. Run `dotnet sln OlliBot.sln list` to verify that the solution still loads all five projects.
 
@@ -101,7 +101,7 @@ Review `Up`, `Down`, the designer and model snapshot in `OlliBot.Infrastructure/
 
 - Register scoped Quartz `IJob` implementations in `OlliBot.Bot/DependencyInjection.cs` with distinct job and trigger identities. Add `Scheduling:<name>:Cron` and `TimeZone` to both settings files. The scheduler validates cron expressions, uses an in-memory store, fires once on a misfire and waits for jobs on shutdown.
 - Base schedules use Europe/London time. Bundles run at 06:00 and 18:00, ranking updates on Mondays at 03:30 and clears on the first Monday at 03:00. Development schedules all three at 23:00 daily. Quartz starts independently of Discord Ready.
-- `[DisallowConcurrentExecution]` serialises executions of the same job key. The disposable keyed lease in `OlliBot.Bot/Modules/EmoteRanking/EmoteRankingSlashCommands.cs` protects manual scans per guild only. Separate jobs and manual clears can overlap. Refer to `risk-register.md` for conditional risks and revisit criteria.
+- `[DisallowConcurrentExecution]` serialises executions of the same job key. The disposable keyed lease in `OlliBot.Bot/Modules/EmoteRanking/EmoteRankingSlashCommands.cs` protects manual scans per guild only. Separate jobs and manual clears can overlap. Refer to `docs/risk-register.md` for conditional risks and revisit criteria.
 - Await asynchronous work and propagate available cancellation tokens through MediatR, EF and Discord `RequestOptions.CancelToken`. Use `IJobExecutionContext.CancellationToken` in jobs. Preserve cancellation when handling failures. The current Playwright scanner accepts a token but does not observe it during navigation or semaphore waits.
 - Use typed `ILogger<T>` with structured placeholders, useful IDs and the exception object. Serilog writes to console and daily files. Error and critical events also reach the owner's DM through `OlliBot.Bot/DiscordAlertSink.cs`. Keep sensitive input out of logs. Check failure results explicitly. The bundle job logs individual delivery failures and continues, but propagates cancellation and wraps scan exceptions in `JobExecutionException`.
 
@@ -113,7 +113,7 @@ The active suite covers URL detection and duplicate subscriber rejection. There 
 
 ## CI and Windows deployment
 
-See [CI.md](CI.md) for the contributor walkthrough. Update it when workflow behaviour changes.
+Whenever you change the CI pipeline, update [CI.md](docs/CI.md) in the same change. This includes changes to workflows and scripts that affect checks, versioning, packaging, publication or cleanup. Verify the contributor walkthrough against the updated pipeline before finishing.
 
 `.github/workflows/ci.yml` builds and tests Release on pull requests targeting any branch and on pushes to `main`. Unit tests run independently of version resolution. Every PR and push to `main` resolves SemVer and compiles the installer after version resolution and tests pass. For PRs targeting a feature branch, CI uses a preview version such as `0.0.0-pr.29.g123456789abc` and Windows file version `0.0.0.0`. Before merging a stack into `dev`, check that Unit tests, Resolve SemVer and Build installer passed on each PR. Only pushes to `main` upload it. `.github/workflows/cleanup-installers.yml` retains the five newest unexpired `OlliBot-win-x64` artifacts after successful uploads or manual dispatch.
 

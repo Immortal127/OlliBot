@@ -2,7 +2,7 @@
 
 GitHub Actions checks a pull request (PR) by building the proposed merge. After a merge, a push to `dev` updates the development version. A push to `main` builds the installer people can download.
 
-This guide follows the workflows on `dev` after [PR #32](https://github.com/Immortal127/OlliBot/pull/32). The [1.1.0 release run](https://github.com/Immortal127/OlliBot/actions/runs/52072936581) on `main` uploaded an Actions artifact and created a tag. The newer steps that publish a GitHub Release and checksum take effect when this workflow reaches `main`.
+When you change the CI pipeline, update this guide in the same change. Check the affected steps against the workflows and the scripts they call.
 
 ## Which checks run?
 
@@ -13,13 +13,13 @@ This guide follows the workflows on `dev` after [PR #32](https://github.com/Immo
 | Push to `main` | Runs the checks again on the actual commit, uploads the installer, tags the commit and publishes the release. |
 | Completed CI run on `main` | Checks whether the installer uploaded successfully and cleans up older Actions downloads. |
 
-Opening, reopening, editing or pushing new commits to a PR starts [OlliBot CI](.github/workflows/ci.yml). GitHub requires **Resolve SemVer**, **Unit tests** and **Build installer**. A skipped **Publish version tags** job is expected on a PR. [Repository rules](https://github.com/Immortal127/OlliBot/rules/30473384)
+Opening, reopening, editing or pushing new commits to a PR starts [OlliBot CI](../.github/workflows/ci.yml). Check that **Resolve SemVer**, **Unit tests** and **Build installer** pass before merging. A skipped **Publish version tags** job is expected on a PR. [Repository rules](https://github.com/Immortal127/OlliBot/rules/30473384)
 
 ## 1. Check the proposed merge
 
 The first two jobs start in parallel on separate Windows runners. The installer waits for both to pass.
 
-**Resolve SemVer** checks out full Git history and tags. [Resolve-CiVersion.ps1](installer/Resolve-CiVersion.ps1) selects the versioning rule from the PR branches. [Get-Version.ps1](installer/Get-Version.ps1) calculates the version. Look for the proposed version in the Actions run summary.
+**Resolve SemVer** checks out full Git history and tags. [Resolve-CiVersion.ps1](../installer/Resolve-CiVersion.ps1) selects the versioning rule from the PR branches. [Get-Version.ps1](../installer/Get-Version.ps1) calculates the version. Look for the proposed version in the Actions run summary.
 
 | PR | Example version | Meaning |
 | --- | --- | --- |
@@ -28,15 +28,17 @@ The first two jobs start in parallel on separate Windows runners. The installer 
 | This repository’s `dev` into `main` | `1.2.0-rc.33.g123456789abc` | Release candidate for `1.2.0`. |
 | Any other source into `main` | `1.1.1-rc.34.g123456789abc` | Hotfix candidate when the latest stable version is `1.1.0`. |
 
-**Unit tests** first runs [Test-Versioning.ps1](installer/Test-Versioning.ps1) in a temporary Git repository. It exercises releases, hotfixes, accidental squashes, missing tags, retries and multi-commit pushes. The job then builds the solution in Release mode with .NET 9 and runs the bot tests against that build. If version resolution fails, the tests can still report their own result.
+**Unit tests** first runs [Test-Versioning.ps1](../installer/Test-Versioning.ps1) in a temporary Git repository. It exercises releases, hotfixes, accidental squashes, missing tags, retries and multi-commit pushes. The job then builds the solution in Release mode with .NET 9 and runs the bot tests against that build. If version resolution fails, the tests can still report their own result.
 
-**Build installer** publishes a self-contained Windows x64 bot and compiles [OlliBot.iss](installer/OlliBot.iss) with Inno Setup 6.7 or later. OlliBot.Bot.exe, Setup and Uninstall share installer/OlliBot.ico. The wizard has a dark purple background. InitializeWizard centers Wizard.png below the text on the welcome and completion pages. Other pages use Mascot.png in the header. Both use the version from the first job. Windows file properties use four numbers, so `1.2.0-dev.3` becomes `1.2.0.3`. A release candidate for `1.2.0` uses `1.2.0.0`. The installer is available for download only after a successful upload on `main`.
+**Build installer** publishes a self-contained Windows x64 bot and compiles [OlliBot.iss](../installer/OlliBot.iss) with Inno Setup 6. The bot and installer use the version from **Resolve SemVer**. The bot’s Windows file version uses four numbers, so `1.2.0-dev.3` becomes `1.2.0.3`. A release candidate for `1.2.0` uses `1.2.0.0`. Only pushes to `main` upload the installer.
+
+The bot, installer and uninstaller share `installer/OlliBot.ico`. The dark purple wizard centers `Wizard.png` below the text on the welcome and completion pages. Other pages use `Mascot.png` in the header.
 
 ## 2. Merge into dev
 
 Squash ordinary feature PRs into `dev`. For a stack of PRs, check all three required jobs on each PR before merging the stack. Use **Create a merge commit** when bringing `main` back into `dev` so Git remembers the shared history.
 
-The [development workflow](.github/workflows/dev-version.yml) counts commits along `dev`’s own history. A squash or merge counts once, even if the feature branch contained several commits. A rebase that lands three individual commits counts three times.
+The [development workflow](../.github/workflows/dev-version.yml) counts commits along `dev`’s own history. A squash or merge counts once, even if the feature branch contained several commits. A rebase that lands three individual commits counts three times.
 
 The first commit after a release starts the next minor version at `dev.0`. The tag on that commit is called a **checkpoint**. The following commits increase the counter without needing their own tags.
 
@@ -45,6 +47,7 @@ The first commit after a release starts the next minor version at `dev.0`. The t
 | `775150b` from PR #28 | `1.2.0-dev.0` |
 | `ffae255` from PR #29 | `1.2.0-dev.1` |
 | `1896cb7` from PR #32 | `1.2.0-dev.2` |
+| `47c54f3` from PR #38 | `1.2.0-dev.6` |
 
 If the first two commits arrive in one push, GitHub runs the workflow once. **Development push** calculates `1.2.0-dev.1` for the latest commit. After it succeeds, **Publish development checkpoint** tags the first commit `v1.2.0-dev.0` if the tag is missing. Only that second job can write tags. When the checkpoint exists, GitHub skips it, as in the [PR #32 push run](https://github.com/Immortal127/OlliBot/actions/runs/52183479910).
 
@@ -64,18 +67,18 @@ For a release, the merge commit links the old `main` commit and the exact `dev` 
 
 ## 4. Publish the installer
 
-After the merge, OlliBot CI runs on `main`. It asks GitHub which PR produced the commit and requires exactly one match. It builds and tests the actual release commit, then compiles the installer again.
+After the merge, OlliBot CI runs on `main`. It asks GitHub which PR produced the commit and requires exactly one match. It builds and tests the actual release commit, then compiles the installer again. The first two steps below run in **Build installer**. The last two run in **Publish version tags**.
 
 1. **Calculate installer checksum** writes a SHA-256 fingerprint of `OlliBot-Setup.exe` to `OlliBot-Setup.exe.sha256`.
 2. **Upload installer** saves both files as the `OlliBot-win-x64` artifact on the Actions run.
-3. **Publish version tags** uses [Set-VersionTags.ps1](installer/Set-VersionTags.ps1) to tag the built commit, for example `v1.2.0`. It accepts an existing tag on the same commit and stops if the tag points elsewhere.
-4. **Publish GitHub Release** downloads that same artifact. [Publish-Release.ps1](installer/Publish-Release.ps1) checks the remote tag and checksum, uploads the files to a draft and publishes it. A retry can resume a draft or reuse matching files. A mismatch stops publication.
+3. **Publish missing tags** uses [Set-VersionTags.ps1](../installer/Set-VersionTags.ps1) to tag the built commit, for example `v1.2.0`. It accepts an existing tag on the same commit and stops if the tag points elsewhere.
+4. **Publish GitHub Release** downloads that same artifact. [Publish-Release.ps1](../installer/Publish-Release.ps1) checks the remote tag and checksum, uploads the files to a draft and publishes it. A retry can resume a draft or reuse matching files. A mismatch stops publication.
 
-Wait for the stable tag before starting another cycle on `dev`. If publication fails after upload, rerun the failed job with the original artifact before merging another PR into `main`.
+Wait for the stable tag before starting another cycle on `dev`. If publication fails after upload, rerun **Publish version tags** on the same Actions run so it uses the original artifact. Wait for publication to succeed before merging another PR into `main`.
 
 ## 5. Find and verify the download
 
-The [Releases page](https://github.com/Immortal127/OlliBot/releases) holds published installers. The [Actions page](https://github.com/Immortal127/OlliBot/actions) holds build downloads. [Installer cleanup](.github/workflows/cleanup-installers.yml) keeps the five newest unexpired `OlliBot-win-x64` artifacts after a successful upload or manual run. It leaves release downloads alone.
+The [Releases page](https://github.com/Immortal127/OlliBot/releases) holds published installers. The [Actions page](https://github.com/Immortal127/OlliBot/actions) holds build downloads. [Installer cleanup](../.github/workflows/cleanup-installers.yml) keeps the five newest unexpired `OlliBot-win-x64` artifacts after a successful upload or manual run. It leaves release downloads alone.
 
 To verify a release, put both downloaded files in the same folder and run this in PowerShell. A result of `True` means the installer matches the checksum.
 
