@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
+    <ApplicationIcon>..\installer\OlliBot.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>dotnet-OlliBot.Bot-7bc82b97-42df-44fe-a24d-97e5c5ccd33d</UserSecretsId>
