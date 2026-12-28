@@ -79,17 +79,18 @@ jobs:
       - name: Calculate installer checksum
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          $file = 'artifacts/installer/OlliBot-Setup.exe'
+          $name = "OlliBot-Setup-$env:APP_VERSION.exe"
+          $file = "artifacts/installer/$name"
           $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  OlliBot-Setup.exe" | Set-Content "$file.sha256" -Encoding ascii
+          "$hash  $name" | Set-Content "$file.sha256" -Encoding ascii
       - name: Upload installer
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: OlliBot-win-x64
           path: |
-            artifacts/installer/OlliBot-Setup.exe
-            artifacts/installer/OlliBot-Setup.exe.sha256
+            artifacts/installer/OlliBot-Setup-${{ env.APP_VERSION }}.exe
+            artifacts/installer/OlliBot-Setup-${{ env.APP_VERSION }}.exe.sha256
           if-no-files-found: error
           overwrite: true
 

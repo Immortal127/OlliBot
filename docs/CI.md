@@ -69,7 +69,7 @@ For a release, the merge commit links the old `main` commit and the exact `dev` 
 
 After the merge, OlliBot CI runs on `main`. It asks GitHub which PR produced the commit and requires exactly one match. It builds and tests the actual release commit, then compiles the installer again. The first two steps below run in **Build installer**. The last two run in **Publish version tags**.
 
-1. **Calculate installer checksum** writes a SHA-256 fingerprint of `OlliBot-Setup.exe` to `OlliBot-Setup.exe.sha256`.
+1. **Calculate installer checksum** uses the release version in both filenames. For version 1.2.0, `OlliBot-Setup-1.2.0.exe.sha256` contains the SHA-256 hash followed by two spaces and `OlliBot-Setup-1.2.0.exe`.
 2. **Upload installer** saves both files as the `OlliBot-win-x64` artifact on the Actions run.
 3. **Publish missing tags** uses [Set-VersionTags.ps1](../installer/Set-VersionTags.ps1) to tag the built commit, for example `v1.2.0`. It accepts an existing tag on the same commit and stops if the tag points elsewhere.
 4. **Publish GitHub Release** downloads that same artifact. [Publish-Release.ps1](../installer/Publish-Release.ps1) checks the remote tag and checksum, uploads the files to a draft and publishes it. A retry can resume a draft or reuse matching files. A mismatch stops publication.
@@ -83,8 +83,10 @@ The [Releases page](https://github.com/Immortal127/OlliBot/releases) holds publi
 To verify a release, put both downloaded files in the same folder and run this in PowerShell. A result of `True` means the installer matches the checksum.
 
 ```powershell
-$expected = (Get-Content ./OlliBot-Setup.exe.sha256).Split(' ')[0]
-(Get-FileHash ./OlliBot-Setup.exe -Algorithm SHA256).Hash -eq $expected
+$version = '1.2.0'
+$installer = "./OlliBot-Setup-$version.exe"
+$expected = (Get-Content "$installer.sha256").Split(' ')[0]
+(Get-FileHash $installer -Algorithm SHA256).Hash -eq $expected
 ```
 
 ## Check a version locally

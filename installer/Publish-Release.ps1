@@ -16,10 +16,11 @@ if ($remote -ne "$commit`trefs/tags/$tag") {
     throw "$tag does not point to the built commit $commit."
 }
 
-$installer = Join-Path $Directory 'OlliBot-Setup.exe'
+$installerName = "OlliBot-Setup-$Version.exe"
+$installer = Join-Path $Directory $installerName
 $checksum = "$installer.sha256"
 $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
-if ((Get-Content $checksum -Raw).TrimEnd() -cne "$hash  OlliBot-Setup.exe") {
+if ((Get-Content $checksum -Raw).TrimEnd() -cne "$hash  $installerName") {
     throw 'The installer checksum does not match the downloaded artifact.'
 }
 
